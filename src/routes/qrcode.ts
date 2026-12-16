@@ -60,6 +60,12 @@ export async function qrcodeHandler(
 	);
 	url.searchParams.set("key", document_key);
 
+	// Short form: /{ref}:{key}. The verify site splits at the first ":".
+	const shortUrl = new URL(
+		`/${encodeURIComponent(document_ref)}:${encodeURIComponent(document_key)}`,
+		baseUrl,
+	);
+
 	const png = createQRCodeBuffer(url.href, background);
 
 	const qrcode_data =
@@ -73,5 +79,5 @@ export async function qrcodeHandler(
 					"application/pdf",
 				);
 
-	res.json({ qrcode_data, url: url.href });
+	res.json({ qrcode_data, url: url.href, short_url: shortUrl.href });
 }

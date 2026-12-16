@@ -340,6 +340,7 @@ describe.each([
 			expect(res.body.url).toBe(
 				"https://issuer.example.com/verify/REF1?key=KEY1",
 			);
+			expect(res.body.short_url).toBe("https://issuer.example.com/REF1:KEY1");
 		});
 
 		it("renders a pdf and accepts mixed-case types", async () => {
@@ -377,6 +378,12 @@ describe.each([
 			expect(url.pathname).toBe(`/verify/${encodeURIComponent(ref)}`);
 			expect(url.searchParams.get("key")).toBe("KEY1");
 			expect([...url.searchParams.keys()]).toEqual(["key"]);
+
+			const shortUrl = new URL(res.body.short_url);
+			expect(shortUrl.origin).toBe("https://issuer.example.com");
+			expect(shortUrl.pathname).toBe(`/${encodeURIComponent(ref)}:KEY1`);
+			expect(shortUrl.search).toBe("");
+			expect(shortUrl.hash).toBe("");
 		});
 
 		it.each([
