@@ -341,6 +341,8 @@ describe.each([
 				"https://issuer.example.com/verify/REF1?key=KEY1",
 			);
 			expect(res.body.short_url).toBe("https://issuer.example.com/REF1:KEY1");
+			expect(res.body.short_qrcode_data).toMatch(/^data:image\/png;base64,/);
+			expect(res.body.short_qrcode_data).not.toBe(res.body.qrcode_data);
 		});
 
 		it("renders a pdf and accepts mixed-case types", async () => {
@@ -358,6 +360,12 @@ describe.each([
 				"base64",
 			);
 			expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+
+			const shortPdf = Buffer.from(
+				res.body.short_qrcode_data.split(",")[1] as string,
+				"base64",
+			);
+			expect(shortPdf.subarray(0, 5).toString()).toBe("%PDF-");
 		});
 
 		it.each([
