@@ -66,18 +66,26 @@ export async function qrcodeHandler(
 		baseUrl,
 	);
 
-	const png = createQRCodeBuffer(url.href, background);
+	const renderQRCode = async (content: string): Promise<string> => {
+		const png = createQRCodeBuffer(content, background);
+		if (type === "png") {
+			return bufferToDataURL(png, "image/png");
+		}
+		return bufferToDataURL(
+			await createPDFBufferFromImage(png, [background.width, background.height]),
+			"application/pdf",
+		);
+	};
 
-	const qrcode_data =
-		type === "png"
-			? bufferToDataURL(png, "image/png")
-			: bufferToDataURL(
-					await createPDFBufferFromImage(png, [
-						background.width,
-						background.height,
-					]),
-					"application/pdf",
-				);
+	const [qrcode_data, short_qrcode_data] = await Promise.all([
+		renderQRCode(url.href),
+		renderQRCode(shortUrl.href),
+	]);
 
-	res.json({ qrcode_data, url: url.href, short_url: shortUrl.href });
+	res.json({
+		qrcode_data,
+		url: url.href,
+		short_qrcode_data,
+		short_url: shortUrl.href,
+	});
 }
