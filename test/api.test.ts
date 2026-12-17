@@ -1,3 +1,6 @@
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
 	MINIMAL_CONFIG,
@@ -469,5 +472,52 @@ describe("without a qrcode background", () => {
 
 		expect(res.status).toBe(400);
 		expect(res.body.message).toMatch(/server-config\.json is outdated/);
+	});
+});
+
+describe("document_key_type and document_key_length in server-config.json", () => {
+	let configured: TestServer;
+
+	beforeAll(async () => {
+		const dir = await mkdtemp(join(tmpdir(), "cfg-"));
+		const file = join(dir, "server-config.json");
+		const base = JSON.parse(await readFile(MINIMAL_CONFIG, "utf8"));
+		await writeFile(file, JSON.stringify({
+				...base,
+				document_key_type: "VERIFY-GOV-KH-1.0",
+				document_key_length: 16,
+			}),);
+		configured = await startServer(file);
+	});
+
+	afterAll(() => configured.close());
+
+	it("defaults to a gov-kh key of the configured length", async () => {
+		const res = await configured.post("/api/v1/encrypt-document", {
+			data: DATA,
+		});
+
+		expect(res.status).toBe(200);
+		expect(res.body.document_key).toHaveLength(16);
+	});
+
+	it("is overridden by the request's document_key_length", async () => {
+		const res = await configured.post("/api/v1/encrypt-document", {
+			data: DATA,
+			document_key_type: "VERIFY-GOV-KH-1.0",
+			document_key_length: 32,
+		});
+
+		expect(res.body.document_key).toHaveLength(32);
+	});
+
+	it("still lets a request ask for the legacy key type", async () => {
+		const res = await configured.post("/api/v1/encrypt-document", {
+			data: DATA,
+			document_key_type: "OPEN-ATTESTATION-TYPE-1",
+		});
+
+		expect(res.status).toBe(200);
+		expect(res.body.document_key).toMatch(/^[0-9a-f]{64}$/);
 	});
 });

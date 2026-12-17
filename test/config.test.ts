@@ -110,4 +110,46 @@ describe("loadContext", () => {
 
 		await expect(loadContext(file)).rejects.toThrow(SyntaxError);
 	});
+
+	it("accepts document_key_length within the allowed range", async () => {
+		const ctx = await loadContext(
+			await writeConfig({
+				...VALID,
+				document_key_type: "VERIFY-GOV-KH-1.0",
+				document_key_length: 16,
+			}),
+		);
+
+		expect(ctx.config.document_key_length).toBe(16);
+	});
+
+	it.each([
+		["too short", 15],
+		["64, the legacy key length", 64],
+		["too long", 65],
+		["not a whole number", 20.5],
+		["a string", "21"],
+	])("rejects a document_key_length that is %s", async (_name, value) => {
+		await expect(
+			loadContext(
+				await writeConfig({
+					...VALID,
+					document_key_type: "VERIFY-GOV-KH-1.0",
+					document_key_length: value,
+				}),
+			),
+		).rejects.toThrow(/document_key_length/);
+	});
+
+	it("rejects document_key_length without the VERIFY-GOV-KH-1.0 key type", async () => {
+		await expect(
+			loadContext(await writeConfig({ ...VALID, document_key_length: 16 })),
+		).rejects.toThrow(/requires "document_key_type"/);
+	});
+
+	it("rejects an unknown document_key_type", async () => {
+		await expect(
+			loadContext(await writeConfig({ ...VALID, document_key_type: "NOPE" })),
+		).rejects.toThrow(/document_key_type/);
+	});
 });

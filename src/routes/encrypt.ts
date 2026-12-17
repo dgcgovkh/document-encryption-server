@@ -38,10 +38,13 @@ function isAesKey(key: string): boolean {
 	return AES_KEY_HEX_LENGTHS.has(key.length) && /^[0-9a-fA-F]+$/.test(key);
 }
 
-function parseBody(body: EncryptBody): ValidatedRequest {
+function parseBody(
+	body: EncryptBody,
+	defaults: { keyType: string; keyLength: number },
+): ValidatedRequest {
 	const documentKey = body.document_key;
-	const documentKeyLength = body.document_key_length || DEFAULT_KEY_LENGTH;
-	const documentKeyType = body.document_key_type || KEY_TYPE_OA_1;
+	const documentKeyLength = body.document_key_length || defaults.keyLength;
+	const documentKeyType = body.document_key_type || defaults.keyType;
 
 	if (typeof body.data !== "object" || body.data == null) {
 		throw badRequest("INVALID_DATA");
@@ -108,6 +111,10 @@ export async function encryptHandler(
 ): Promise<void> {
 	const { data, documentKey, documentKeyLength, documentKeyType } = parseBody(
 		req.body as EncryptBody,
+		{
+			keyType: ctx.config.document_key_type ?? KEY_TYPE_OA_1,
+			keyLength: ctx.config.document_key_length ?? DEFAULT_KEY_LENGTH,
+		},
 	);
 
 	if (!ctx.validate(data)) {

@@ -93,6 +93,25 @@ never be verified.
 Set `REQUIRE_CONFIG_BINDING=true` to refuse to start on a config that has no
 `config_token` at all.
 
+## Document key type and length
+
+By default VCB generates an `OPEN-ATTESTATION-TYPE-1` key (64 characters). A
+project can be set in the Verify portal to use shorter `VERIFY-GOV-KH-1.0` keys;
+its `server-config.json` then contains:
+
+```json
+{
+  "document_key_type": "VERIFY-GOV-KH-1.0",
+  "document_key_length": 21
+}
+```
+
+`document_key_length` must be from 16 to 63 (64 is reserved for the legacy key
+type) and is only allowed with `"document_key_type": "VERIFY-GOV-KH-1.0"`. A
+request can still send its own `document_key_type` or `document_key_length`,
+which take precedence. Do not edit these values by hand: change the setting in
+the portal and download a new config file.
+
 ## Development
 
 The server is written in TypeScript under `src/` and compiles to `dist/`.
