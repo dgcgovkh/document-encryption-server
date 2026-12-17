@@ -9,6 +9,12 @@ const addFormats = addFormatsModule as unknown as FormatsPlugin;
 import { loadImage, type Image } from "@napi-rs/canvas";
 import { getQuickJS, type QuickJSWASMModule } from "quickjs-emscripten";
 import type { SomeJSONSchema } from "ajv/dist/types/json-schema.js";
+import {
+	KEY_TYPE_GOV_KH,
+	MAX_CONFIG_KEY_LENGTH,
+	MIN_KEY_LENGTH,
+	SUPPORTED_KEY_TYPES,
+} from "./document.js";
 
 export const CONFIG_FILE = "server-config.json";
 
@@ -21,6 +27,16 @@ export interface ServerConfig {
 		[key: string]: unknown;
 	};
 	id_field: string;
+	/**
+	 * Default key type when a request sends none. Unset: OPEN-ATTESTATION-TYPE-1
+	 * (legacy, 64-character AES key). A request's own document_key_type wins.
+	 */
+	document_key_type?: string;
+	/**
+	 * Default length of generated VERIFY-GOV-KH-1.0 keys; requires
+	 * document_key_type VERIFY-GOV-KH-1.0. A request's own document_key_length wins.
+	 */
+	document_key_length?: number;
 	qrcode?: string;
 	custom_url?: string;
 	identity?: { factory: string };
@@ -99,6 +115,31 @@ function assertValid(config: ServerConfig): void {
 
 	if (!Array.isArray(config.template.issuers) || !config.template.issuers[0]) {
 		throw new Error(`${CONFIG_FILE} requires at least one template issuer`);
+	}
+
+	const keyType = config.document_key_type;
+	if (keyType != null && !SUPPORTED_KEY_TYPES.has(keyType)) {
+		throw new Error(
+			`${CONFIG_FILE} "document_key_type" must be one of ${[...SUPPORTED_KEY_TYPES].join(", ")}`,
+		);
+	}
+
+	const keyLength = config.document_key_length;
+	if (keyLength != null && keyType !== KEY_TYPE_GOV_KH) {
+		throw new Error(
+			`${CONFIG_FILE} "document_key_length" requires "document_key_type": "${KEY_TYPE_GOV_KH}"`,
+		);
+	}
+
+	if (
+		keyLength != null &&
+		(!Number.isInteger(keyLength) ||
+			keyLength < MIN_KEY_LENGTH ||
+			keyLength > MAX_CONFIG_KEY_LENGTH)
+	) {
+		throw new Error(
+			`${CONFIG_FILE} "document_key_length" must be a whole number from ${MIN_KEY_LENGTH} to ${MAX_CONFIG_KEY_LENGTH} (64 is reserved for the legacy key format)`,
+		);
 	}
 
 	if (!URL.canParse(config.template.issuers[0].url ?? "")) {

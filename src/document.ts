@@ -16,6 +16,10 @@ export const SUPPORTED_KEY_TYPES: ReadonlySet<string> = new Set([
 export const DEFAULT_KEY_LENGTH = 21;
 export const MIN_KEY_LENGTH = 16;
 export const MAX_KEY_LENGTH = 64;
+// A 64-character key marks the legacy OPEN-ATTESTATION-TYPE-1 format: verifiers
+// read {ref}.json for it and {ref}.msgpack for every other length. A configured
+// default for generated VERIFY-GOV-KH-1.0 keys must therefore stay below 64.
+export const MAX_CONFIG_KEY_LENGTH = MAX_KEY_LENGTH - 1;
 
 export interface CustomUrl {
 	url: string;
