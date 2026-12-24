@@ -1,7 +1,9 @@
 import { sha256 } from "js-sha256";
+import { nanoid } from "nanoid";
 import { wrapDocument, type WrappedDocument } from "openattestation";
 import { bufferToDataURL, createQRCodeBuffer } from "./qrcode.js";
 import { dataTransform } from "./data-transform.js";
+import { generateEncryptionKey } from "./encryption.js";
 import { badRequest } from "./errors.js";
 import type { AppContext } from "./config.js";
 
@@ -42,6 +44,15 @@ export function formatUrl(
 
 function hash(data: string): string {
 	return sha256.create().update(data).hex();
+}
+
+export function generateDocumentKey(type: string, length: number): string {
+	return type === KEY_TYPE_GOV_KH ? nanoid(length) : generateEncryptionKey();
+}
+
+/** Identifies a key without revealing it. */
+export function hashDocumentKey(key: string): string {
+	return hash(key);
 }
 
 export function buildDocumentData(

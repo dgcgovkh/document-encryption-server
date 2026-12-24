@@ -112,6 +112,31 @@ request can still send its own `document_key_type` or `document_key_length`,
 which take precedence. Do not edit these values by hand: change the setting in
 the portal and download a new config file.
 
+## Blank QR codes
+
+A QR code can be printed before the document data exists.
+
+1. `POST /api/v1/document-key` returns a new `document_key`,
+   `document_key_type` and `document_key_hash`. **Store the key**: a lost key
+   makes the printed QR code unusable.
+2. Reserve a `document_ref` in Verify with the `document_key_hash`. Never send
+   the key.
+3. `POST /api/v1/qrcode` with the `document_ref` and `document_key` returns the
+   QR code to print.
+4. When the data is ready, call `POST /api/v1/encrypt-document` with the same
+   `document_key` and `document_key_type`:
+
+   ```json
+   {
+     "data": {},
+     "document_key": "<stored key>",
+     "document_key_type": "<stored key type>"
+   }
+   ```
+
+5. Submit the result to Verify with the reserved `document_ref` and the returned
+   `document_key_hash`, without `document_key`.
+
 ## Development
 
 The server is written in TypeScript under `src/` and compiles to `dist/`.

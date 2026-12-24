@@ -3,6 +3,7 @@ import helmet from "helmet";
 import { asyncHandler, errorHandler } from "./errors.js";
 import { configInfoHandler } from "./routes/config-info.js";
 import { decryptHandler } from "./routes/decrypt.js";
+import { documentKeyHandler } from "./routes/document-key.js";
 import { encryptHandler } from "./routes/encrypt.js";
 import { qrcodeHandler } from "./routes/qrcode.js";
 import type { ApiVersion } from "./routes/version.js";
@@ -35,6 +36,10 @@ export function createApp(ctx: AppContext): Express {
 	);
 
 	app.get("/api/v1/config-info", (req, res) => configInfoHandler(ctx, req, res));
+
+	app.post("/api/v1/document-key", (req, res) =>
+		documentKeyHandler(ctx, req, res),
+	);
 
 	app.post(
 		"/api/v1/encrypt-document",

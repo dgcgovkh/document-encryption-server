@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -423,6 +424,37 @@ describe.each([
 	});
 });
 
+describe("document-key", () => {
+	it("generates a key that encrypts and decrypts a later document", async () => {
+		const created = await server.post("/api/v1/document-key", {});
+		expect(created.status).toBe(200);
+		expect(created.body).toEqual({
+			document_key: expect.stringMatching(/^[0-9a-f]{64}$/),
+			document_key_type: "OPEN-ATTESTATION-TYPE-1",
+			document_key_hash: createHash("sha256")
+				.update(created.body.document_key)
+				.digest("hex"),
+		});
+
+		const encrypted = await server.post("/api/v1/encrypt-document", {
+			data: DATA,
+			document_key: created.body.document_key,
+			document_key_type: created.body.document_key_type,
+		});
+		expect(encrypted.status).toBe(200);
+		expect(encrypted.body.document_key).toBe(created.body.document_key);
+		expect(encrypted.body.document_key_hash).toBe(
+			created.body.document_key_hash,
+		);
+	});
+
+	it("returns a different key each time", async () => {
+		const a = await server.post("/api/v1/document-key", {});
+		const b = await server.post("/api/v1/document-key", {});
+		expect(a.body.document_key).not.toBe(b.body.document_key);
+	});
+});
+
 describe("error handling", () => {
 	it("returns JSON for malformed request bodies", async () => {
 		const res = await server.postRaw("/api/encrypt-document", "{not json");
@@ -509,6 +541,14 @@ describe("document_key_type and document_key_length in server-config.json", () =
 		});
 
 		expect(res.body.document_key).toHaveLength(32);
+	});
+
+	it("generates a document key of the configured type and length", async () => {
+		const res = await configured.post("/api/v1/document-key", {});
+
+		expect(res.status).toBe(200);
+		expect(res.body.document_key).toHaveLength(16);
+		expect(res.body.document_key_type).toBe("VERIFY-GOV-KH-1.0");
 	});
 
 	it("still lets a request ask for the legacy key type", async () => {

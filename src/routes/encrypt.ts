@@ -1,5 +1,4 @@
 import type { Request, Response } from "express";
-import { nanoid } from "nanoid";
 import snakecaseKeys from "snakecase-keys";
 import { encrypt } from "objectcipher";
 import { encryptString } from "../encryption.js";
@@ -8,6 +7,8 @@ import {
 	buildDocumentData,
 	createCustomUrl,
 	DEFAULT_KEY_LENGTH,
+	generateDocumentKey,
+	hashDocumentKey,
 	KEY_TYPE_GOV_KH,
 	KEY_TYPE_OA_1,
 	MAX_KEY_LENGTH,
@@ -127,7 +128,8 @@ export async function encryptHandler(
 	const documentId = data[ctx.config.id_field];
 
 	if (documentKeyType === KEY_TYPE_GOV_KH) {
-		const key = documentKey || nanoid(documentKeyLength);
+		const key =
+			documentKey || generateDocumentKey(documentKeyType, documentKeyLength);
 
 		if (key.length < MIN_KEY_LENGTH) {
 			throw badRequest("INVALID_DOCUMENT_KEY_LENGTH");
@@ -137,6 +139,7 @@ export async function encryptHandler(
 			document_id: documentId,
 			document_signature: signature,
 			document_key: key,
+			document_key_hash: hashDocumentKey(key),
 			encrypted_document: {
 				cipherText: Buffer.from(encrypt(wrappedDocument, key)).toString(
 					"base64",
@@ -158,6 +161,7 @@ export async function encryptHandler(
 		document_id: documentId,
 		document_signature: forVersion(version, signature),
 		document_key: key,
+		document_key_hash: hashDocumentKey(key),
 		encrypted_document: forVersion(version, parts),
 		...configBinding(ctx),
 		...createCustomUrl(ctx, documentData, key),
